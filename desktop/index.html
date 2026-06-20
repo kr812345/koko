@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Koko — AI Engineering Companion</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="index.css">
+</head>
+<body>
+    <div class="koko-container">
+        <!-- Floating Avatar Canvas -->
+        <div class="avatar-wrapper">
+            <canvas id="kokoCanvas" width="220" height="220"></canvas>
+            <div class="avatar-ring"></div>
+        </div>
+
+        <!-- Glassmorphic Info Overlay -->
+        <div class="status-panel">
+            <div class="header">
+                <span class="status-badge" id="statusBadge">Idle</span>
+                <span class="voice-indicator" id="voiceIndicator">🎤 Off</span>
+            </div>
+            <h1 id="kokoTitle">Koko</h1>
+            <p id="kokoBubble">"Hello, I am Koko. Open your IDE and let's build some engineering judgment."</p>
+            
+            <!-- Quick actions -->
+            <div class="quick-actions">
+                <button class="action-btn" id="voiceBtn">Toggle Voice (PTT)</button>
+                <button class="action-btn secondary" id="mockActionBtn">Mock Code Action</button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="app.js"></script>
+</body>
+</html>

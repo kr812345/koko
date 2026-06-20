@@ -1,0 +1,42 @@
+{
+  "name": "koko-extension",
+  "displayName": "Koko Context Engine",
+  "description": "Context Aggregator for Koko - ExperienceOS Engineering Companion",
+  "version": "0.1.0",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "koko.explainCode",
+        "title": "Koko: Explain Code Trade-offs"
+      },
+      {
+        "command": "koko.willItScale",
+        "title": "Koko: Will this scale?"
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./"
+  },
+  "dependencies": {
+    "ws": "^8.17.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.9",
+    "@types/vscode": "^1.90.0",
+    "@types/ws": "^8.5.10",
+    "typescript": "^5.4.5"
+  }
+}
