@@ -200,3 +200,42 @@ stateDiagram-v2
 > **Risk 3: Latency in Voice Interaction**
 > * *Issue*: A lag of > 1.5 seconds from speaking to response breaks the illusion of a live mentor.
 > * *Mitigation*: Stream voice tokens dynamically. Start playing audio responses while the LLM is still generating subsequent sentences. Use local audio caching for recurring phrases (e.g., "Looking into it...", "Let me check...").
+
+---
+
+## 7. Modular Production File Hierarchy
+
+To ensure code maintainability, clean separation of concerns, testability, and horizontal scalability, we organize the project directories as follows:
+
+### 7.1 Local Daemon (Python Core Brain)
+Structured around the repository pattern and clean separation between API routers, background services, and storage repositories:
+* `daemon/app/config.py`: Loads environment variables, configurations, paths, and API keys.
+* `daemon/app/database/db.py`: Establishes the thread-safe connection to the SQLite instance.
+* `daemon/app/database/models.py`: Structural definitions representing database entities.
+* `daemon/app/database/repository.py`: CRUD operations executing specific Experience Graph logs and updates.
+* `daemon/app/services/complexity.py`: Evaluates method size and AST-based complexity.
+* `daemon/app/services/hybrid_llm.py`: Interfaces with Gemini/OpenAI API endpoints with customized prompts.
+* `daemon/app/services/voice.py`: Manages the background audio recording thread and local voice activity threshold.
+* `daemon/app/api/websockets.py`: Houses WebSocket routers that coordinate events from the extension to the avatar client.
+* `daemon/app/api/endpoints.py`: Standard REST API endpoints (reflection, analytics).
+* `daemon/main.py`: Main app instance runner using `uvicorn`.
+
+### 7.2 VS Code Extension (TypeScript Context Engine)
+Follows modular listener interfaces:
+* `extension/src/client/daemonClient.ts`: Core WebSocket client managing binary and text messaging with auto-reconnection.
+* `extension/src/context/editor.ts`: Detects text changes, scrolling speed, and active user keystrokes.
+* `extension/src/context/diagnostics.ts`: Listens to warning/error signals from IDE compiler extensions.
+* `extension/src/context/git.ts`: Watches repository diff buffers and committed code markers.
+* `extension/src/commands/explain.ts`: Implementation of the explain trade-offs action.
+* `extension/src/commands/scale.ts`: Implementation of the scalability simulation action.
+* `extension/src/extension.ts`: Main activation/deactivation hooks.
+
+### 7.3 Desktop Avatar (Tauri Web Frontend)
+Separates the Canvas animation state machines from standard client interface hooks:
+* `desktop/index.html`: Base view layer.
+* `desktop/index.css`: Global styling design tokens.
+* `desktop/js/client/wsClient.js`: Communicates directly with daemon avatar websocket port.
+* `desktop/js/avatar/stateMachine.js`: Tracks transitions and active visual moods (Idle, Coding, Concern).
+* `desktop/js/avatar/renderer.js`: Redraws canvas layers including vector graphics and particle parameters.
+* `desktop/js/avatar/particles.js`: Physics update logic for particle bursts.
+* `desktop/js/main.js`: Core entry coordinator.

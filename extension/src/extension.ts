@@ -1,59 +1,27 @@
 import * as vscode from 'vscode';
-import WebSocket from 'ws';
+import { DaemonClient } from './client/daemonClient';
+import { registerEditorWatcher } from './context/editor';
+import { registerDiagnosticsWatcher } from './context/diagnostics';
 
-let socket: WebSocket | null = null;
-let reconnectTimer: NodeJS.Timeout | null = null;
-let idleTimer: NodeJS.Timeout | null = null;
+const daemonClient = new DaemonClient();
 
 export function activate(context: vscode.ExtensionContext) {
-    console.log('Koko Context Engine Extension Activated.');
+    console.log('Koko Context Engine Activated.');
 
-    connectToDaemon();
+    // 1. Initialize WebSocket Connection
+    daemonClient.connect();
 
-    // Event 1: Monitor document change (Typing / Edit buffer)
-    const onDocChange = vscode.workspace.onDidChangeTextDocument((event) => {
-        if (event.document.uri.scheme !== 'file') {
-            return;
-        }
-        sendEvent('typing', {
-            fileName: event.document.fileName,
-            languageId: event.document.languageId
-        });
+    // 2. Register context watchers
+    const editorDisposables = registerEditorWatcher(daemonClient);
+    const diagnosticsDisposable = registerDiagnosticsWatcher(daemonClient);
+    context.subscriptions.push(...editorDisposables, diagnosticsDisposable);
 
-        // Throttle idle state detection
-        if (idleTimer) {
-            clearTimeout(idleTimer);
-        }
-        idleTimer = setTimeout(() => {
-            sendEvent('idle', {});
-        }, 15000);
-    });
-
-    // Event 2: Monitor Diagnostics (Lint errors, compiler warnings)
-    const onDiagnosticsChange = vscode.languages.onDidChangeDiagnostics((event) => {
-        const activeEditor = vscode.window.activeTextEditor;
-        if (!activeEditor) { return; }
-        
-        const activeUri = activeEditor.document.uri;
-        if (event.uris.some(uri => uri.toString() === activeUri.toString())) {
-            const diagnostics = vscode.languages.getDiagnostics(activeUri);
-            const errors = diagnostics.filter(d => d.severity === vscode.DiagnosticSeverity.Error);
-            if (errors.length > 0) {
-                sendEvent('diagnostic_error', {
-                    message: errors[0].message,
-                    source: errors[0].source,
-                    code: errors[0].code
-                });
-            }
-        }
-    });
-
-    // Register Command 1: Explain Code
+    // 3. Register user commands
     const explainCmd = vscode.commands.registerCommand('koko.explainCode', () => {
         const editor = vscode.window.activeTextEditor;
         if (editor) {
             const selection = editor.document.getText(editor.selection);
-            sendEvent('command_triggered', {
+            daemonClient.send('command_triggered', {
                 command: 'explainCode',
                 selection: selection || editor.document.getText()
             });
@@ -61,68 +29,22 @@ export function activate(context: vscode.ExtensionContext) {
         }
     });
 
-    // Register Command 2: Scale Simulator Trigger
     const scaleCmd = vscode.commands.registerCommand('koko.willItScale', () => {
         const editor = vscode.window.activeTextEditor;
         if (editor) {
             const selection = editor.document.getText(editor.selection);
-            sendEvent('command_triggered', {
+            daemonClient.send('command_triggered', {
                 command: 'willItScale',
                 selection: selection || editor.document.getText()
             });
-            vscode.window.showInformationMessage('Triggered Koko Scalability Simulator.');
+            vscode.window.showInformationMessage('Sent architecture context to Koko Scale Simulator.');
         }
     });
 
-    context.subscriptions.push(onDocChange, onDiagnosticsChange, explainCmd, scaleCmd);
-}
-
-function connectToDaemon() {
-    if (reconnectTimer) {
-        clearTimeout(reconnectTimer);
-    }
-
-    socket = new WebSocket('ws://127.0.0.1:4949/ws/extension');
-
-    socket.on('open', () => {
-        console.log('Connected to Koko Daemon');
-        sendEvent('extension_init', { version: '0.1.0' });
-    });
-
-    socket.on('close', () => {
-        console.log('Koko Daemon connection closed. Reconnecting in 5 seconds...');
-        scheduleReconnect();
-    });
-
-    socket.on('error', (err) => {
-        console.error('Koko Daemon socket error: ', err.message);
-        scheduleReconnect();
-    });
-}
-
-function scheduleReconnect() {
-    if (!reconnectTimer) {
-        reconnectTimer = setTimeout(() => {
-            reconnectTimer = null;
-            connectToDaemon();
-        }, 5000);
-    }
-}
-
-function sendEvent(type: string, payload: any) {
-    if (socket && socket.readyState === WebSocket.OPEN) {
-        socket.send(JSON.stringify({ type, payload }));
-    }
+    context.subscriptions.push(explainCmd, scaleCmd);
 }
 
 export function deactivate() {
-    if (socket) {
-        socket.close();
-    }
-    if (reconnectTimer) {
-        clearTimeout(reconnectTimer);
-    }
-    if (idleTimer) {
-        clearTimeout(idleTimer);
-    }
+    console.log('Deactivating Koko Context Engine.');
+    daemonClient.disconnect();
 }
